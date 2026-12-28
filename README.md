@@ -18,7 +18,7 @@ Install Node.js 22 or later. Add this entry to your MCP client's local configura
       "args": [
         "--yes",
         "--ignore-scripts",
-        "https://github.com/lionpal/arcady-mcp/releases/download/v1.2.0/arcady-mcp-1.2.0.tgz"
+        "https://github.com/lionpal/arcady-mcp/releases/download/v1.2.1/arcady-mcp-1.2.1.tgz"
       ],
       "env": {
         "ARCADY_TOKEN": "your-upload-token"
@@ -62,7 +62,7 @@ The first two tools run offline after installation. The server never runs the ga
 
 Keep tool approval enabled for `upload_world`. Each upload adds an immutable private version. If you rebuild, run the check again. The server verifies the exact bytes before requesting storage. The Arcady token goes only to Arcady. Storage receives a separate signed request.
 
-The upload token can't download, delete or replace versions. Check your library in My Worlds after an interrupted upload. Pending reservations expire after two hours.
+The upload token can't download, delete or replace versions. Check your library in My Worlds after an interrupted upload. Retry the same file and version to resume an interrupted upload. Reservations expire after two hours of inactivity.
 
 ## Try it with Slingshot
 

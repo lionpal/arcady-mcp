@@ -24,7 +24,7 @@ export function createServer({
   token,
   request = fetch,
 }: Options) {
-  const server = new McpServer({ name: "arcady", version: "1.2.0" });
+  const server = new McpServer({ name: "arcady", version: "1.2.1" });
   const local = { readOnlyHint: true, openWorldHint: false };
   const guide = new URL("../README.md", import.meta.resolve("@arcady/sdk"));
   server.registerTool(

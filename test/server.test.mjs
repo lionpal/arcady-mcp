@@ -78,10 +78,11 @@ test("only the approved package goes to storage, with storage credentials", asyn
     return calls.length === 1
       ? Response.json({
           url: assetHost,
+          part: 0,
           id: "reservation",
           headers: { authorization: "signed" },
         })
-      : new Response();
+      : Response.json({ saved: true });
   });
   const result = await call(c, "upload_world", args);
   assert.equal(JSON.parse(text(result)).version, args.version);
@@ -130,6 +131,7 @@ for (const failure of ["host", "duplicate", "token", "storage", "transport"]) {
           });
         if (count === 2) return new Response(token, { status: 403 });
         return Response.json({
+          part: 0,
           id: "id",
           url:
             failure === "host"
@@ -141,7 +143,10 @@ for (const failure of ["host", "duplicate", "token", "storage", "transport"]) {
       const result = await call(c, "upload_world", args);
       assert.equal(result.isError, true);
       assert.ok(!JSON.stringify(result).includes(token));
-      assert.equal(count, failure === "storage" ? 2 : 1);
+      assert.equal(
+        count,
+        failure === "storage" ? 2 : failure === "transport" ? 5 : 1,
+      );
     },
   );
 }
@@ -177,7 +182,14 @@ test("one connection checks and uploads distinct ZIPs across projects", async (t
   const uploaded = [];
   const { c, project } = await setup(t, async (url, init) => {
     if (init.method === "PUT") uploaded.push(await init.body.text());
-    return Response.json({ url: assetHost, id: "reservation", headers: {} });
+    if (String(url).includes("/complete/"))
+      return Response.json({ saved: true });
+    return Response.json({
+      url: assetHost,
+      part: 0,
+      id: "reservation",
+      headers: {},
+    });
   });
   for (const world of ["sun", "moon"]) {
     const dir = join(project, world);
