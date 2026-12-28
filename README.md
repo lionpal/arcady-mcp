@@ -49,7 +49,7 @@ For example, [VS Code can prompt for it](https://code.visualstudio.com/docs/agen
 
 This token lets you list your builds and upload new ones. Revoke it in the dashboard if it leaks.
 
-On the web, Free includes one private game and 250 MB. An Arcady Pass includes 10 games and 10 GB. You can keep multiple versions of each game. To replace a version at the storage limit, use the [dashboard](https://arcady.app/develop/dashboard).
+250 MB free for everyone. An Arcady Pass gets you 10 GB. You can keep multiple versions of each game. To replace a version at the storage limit, use the [dashboard](https://arcady.app/develop/dashboard).
 
 ## Tools
 
