@@ -7,8 +7,17 @@ const grantSchema = z.object({
   headers: z.record(z.string(), z.string()),
 });
 
+export const zipPath = z
+  .string()
+  .min(1)
+  .optional()
+  .describe(
+    "Local ZIP path, absolute or relative to the server working directory. Defaults to ./world.zip.",
+  );
+
 export const uploadInput = z
   .object({
+    zipPath,
     world: z.string().regex(/^[a-z0-9][a-z0-9-]{1,47}$/),
     version: z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,63}$/),
     sha256: z

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { openAsBlob } from "node:fs";
 import { lstat } from "node:fs/promises";
-import { join } from "node:path";
+import { extname, resolve } from "node:path";
 import {
   headerBytes,
   maxUpload,
@@ -12,12 +12,21 @@ import {
 
 export class UserError extends Error {}
 
-export async function inspect(project: string) {
-  const path = join(project, "world.zip");
+export async function inspect(cwd: string, zipPath = "world.zip") {
+  const path = resolve(cwd, zipPath);
+  if (
+    extname(path).toLowerCase() !== ".zip" ||
+    path.includes("\0") ||
+    /^[\\/]{2}/.test(zipPath) ||
+    (process.platform === "win32" &&
+      (!/^[a-z]:/i.test(path) || path.slice(2).includes(":")))
+  ) {
+    throw new UserError("Choose a local ZIP file.");
+  }
   const file = await lstat(path).catch(() => null);
   if (!file?.isFile() || file.nlink !== 1) {
     throw new UserError(
-      "Build world.zip in the project folder. Use a regular file, not a link.",
+      "Cannot read the ZIP. Pass the absolute path to a regular file.",
     );
   }
   if (!file.size || file.size > maxUpload)
@@ -25,7 +34,7 @@ export async function inspect(project: string) {
   // The SDK unpacks into new blobs. Hash and upload the same immutable bytes.
   const body = await prepareUpload(await openAsBlob(path)).catch(() => {
     throw new UserError(
-      "Invalid world.zip. Put world.js at the root beside its assets. Check paths, compression and size with arcady-pack.",
+      "Invalid ZIP. Put world.js at the root beside its assets. Check paths, compression and size with arcady-pack.",
     );
   });
   const header = readHeader(await body.slice(0, headerBytes).arrayBuffer());

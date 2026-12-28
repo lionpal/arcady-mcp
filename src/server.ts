@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { inspect, UserError } from "./build.js";
-import { listBuilds, upload, uploadInput } from "./upload.js";
+import { listBuilds, upload, uploadInput, zipPath } from "./upload.js";
 
-type Options = { project: string; token?: string; request?: typeof fetch };
+type Options = { cwd?: string; token?: string; request?: typeof fetch };
 
 async function respond(action: () => Promise<string>) {
   try {
@@ -19,8 +19,12 @@ async function respond(action: () => Promise<string>) {
   }
 }
 
-export function createServer({ project, token, request = fetch }: Options) {
-  const server = new McpServer({ name: "arcady", version: "1.1.0" });
+export function createServer({
+  cwd = process.cwd(),
+  token,
+  request = fetch,
+}: Options) {
+  const server = new McpServer({ name: "arcady", version: "1.2.0" });
   const local = { readOnlyHint: true, openWorldHint: false };
   const guide = new URL("../README.md", import.meta.resolve("@arcady/sdk"));
   server.registerTool(
@@ -47,11 +51,14 @@ export function createServer({ project, token, request = fetch }: Options) {
     "check_world",
     {
       description:
-        "Validate the configured project's world.zip and report code size, asset count, storage cost in bytes and package SHA-256. Runs locally without executing the world.",
-      inputSchema: {},
+        "Validate a local world ZIP and report code size, asset count, storage cost in bytes and package SHA-256. Runs locally without executing the world.",
+      inputSchema: { zipPath },
       annotations: local,
     },
-    () => respond(async () => JSON.stringify((await inspect(project)).summary)),
+    ({ zipPath }) =>
+      respond(async () =>
+        JSON.stringify((await inspect(cwd, zipPath)).summary),
+      ),
   );
 
   if (token) {
@@ -71,7 +78,7 @@ export function createServer({ project, token, request = fetch }: Options) {
       "upload_world",
       {
         description:
-          "After the rider approves the world ID and version, upload the exact build checked by check_world to their private My Worlds library. Creates an immutable version and uses account storage.",
+          "After the rider approves the world ID and version, upload the exact build checked by check_world to their private My Worlds library. Use the same zipPath for both calls. Creates an immutable version and uses account storage.",
         inputSchema: uploadInput,
         annotations: {
           readOnlyHint: false,
@@ -82,7 +89,7 @@ export function createServer({ project, token, request = fetch }: Options) {
       },
       (input) =>
         respond(async () => {
-          const { body, summary } = await inspect(project);
+          const { body, summary } = await inspect(cwd, input.zipPath);
           if (summary.sha256 !== input.sha256)
             throw new UserError(
               "The build changed. Run check_world again and confirm the new build.",

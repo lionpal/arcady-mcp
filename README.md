@@ -18,17 +18,17 @@ Install Node.js 22 or later. Add this entry to your MCP client's local configura
       "args": [
         "--yes",
         "--ignore-scripts",
-        "https://github.com/lionpal/arcady-mcp/releases/download/v1.1.0/arcady-mcp-1.1.0.tgz"
+        "https://github.com/lionpal/arcady-mcp/releases/download/v1.2.0/arcady-mcp-1.2.0.tgz"
       ],
       "env": {
-        "ARCADY_PROJECT": "/absolute/path/to/slingshot"
+        "ARCADY_TOKEN": "your-upload-token"
       }
     }
   }
 }
 ```
 
-Point `ARCADY_PROJECT` at the folder containing `world.zip`. It defaults to the server's working directory. The server reads only that build from your project. Your editor runs your project's own build commands.
+One setup works for all your worlds. Your assistant can pass a local ZIP path to both tools. The default is `./world.zip`.
 
 **To list and upload builds**, turn on Developer Mode in the [dashboard](https://arcady.app/develop/dashboard) and create an upload token. Use your client's secret settings to pass it to the server as `ARCADY_TOKEN`. Restart the server after changing the environment. Keep the token out of chat, source control and shared settings.
 
@@ -51,12 +51,12 @@ The token is the only credential. Uploads require an eligible Arcady Pass and De
 
 ## Tools
 
-| Tool           | What it does                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sdk_guide`    | Lists headings from the bundled SDK README. Pass an exact heading as `section` to read the examples.                                              |
-| `check_world`  | Checks the ZIP with the same SDK packager used by the CLI. Returns code size, ZIP size, asset count, storage bytes and the SHA-256 of the upload. |
-| `list_builds`  | Lists your ready builds by world ID, version and size. Requires a token.                                                                          |
-| `upload_world` | Takes `world`, `version` and the `sha256` returned by the check. Available only when configured with a token.                                     |
+| Tool           | What it does                                                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sdk_guide`    | Lists headings from the bundled SDK README. Pass an exact heading as `section` to read the examples.                                                |
+| `check_world`  | Checks `zipPath` with the same SDK packager used by the CLI. Returns code size, ZIP size, asset count, storage bytes and the SHA-256 of the upload. |
+| `list_builds`  | Lists your ready builds by world ID, version and size. Requires a token.                                                                            |
+| `upload_world` | Takes the same optional `zipPath`, `world`, `version` and the `sha256` returned by the check. Available only when configured with a token.          |
 
 The first two tools run offline after installation. The server never runs the game's JavaScript. A successful check tells you the package is readable. Play it to test the game.
 

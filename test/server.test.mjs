@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, rename, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { ZipWriter, Uint8ArrayWriter, TextReader } from "@zip.js/zip.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -29,14 +29,15 @@ async function setup(t, request) {
   });
   if (request) {
     const [a, b] = InMemoryTransport.createLinkedPair();
-    await createServer({ project, token, request }).connect(a);
+    await createServer({ cwd: project, token, request }).connect(a);
     await c.connect(b);
   } else {
     await c.connect(
       new StdioClientTransport({
         command: process.execPath,
-        args: ["dist/index.js"],
-        env: { ARCADY_PROJECT: project, ARCADY_TOKEN: "" },
+        args: [join(process.cwd(), "dist/index.js")],
+        cwd: project,
+        env: { ARCADY_TOKEN: "" },
       }),
     );
   }
@@ -170,4 +171,40 @@ test("revoked token produces an error, not an empty build list", async (t) => {
   assert.equal(result.isError, true);
   assert.match(text(result), /401/);
   assert.ok(!text(result).includes(token));
+});
+
+test("one connection checks and uploads distinct ZIPs across projects", async (t) => {
+  const uploaded = [];
+  const { c, project } = await setup(t, async (url, init) => {
+    if (init.method === "PUT") uploaded.push(await init.body.text());
+    return Response.json({ url: assetHost, id: "reservation", headers: {} });
+  });
+  for (const world of ["sun", "moon"]) {
+    const dir = join(project, world);
+    await mkdir(dir);
+    await build(dir, "// game: " + world);
+    const name = world + ".zip";
+    await rename(join(dir, "world.zip"), join(dir, name));
+    const zipPath = world === "sun" ? join(world, name) : join(dir, name);
+    const { sha256 } = JSON.parse(
+      text(await call(c, "check_world", { zipPath })),
+    );
+    const result = await call(c, "upload_world", {
+      world,
+      version: "1.0",
+      zipPath,
+      sha256,
+    });
+    assert.equal(JSON.parse(text(result)).world, world);
+  }
+  assert.deepEqual(
+    uploaded.map((s) => s.slice(-9)),
+    ["sun<svg/>", "oon<svg/>"],
+  );
+});
+test("non-ZIP paths and remote shares are refused", async (t) => {
+  const { c } = await setup(t);
+  for (const zipPath of ["example.txt", "//host/share/file.zip"]) {
+    assert.match(text(await call(c, "check_world", { zipPath })), /local ZIP/);
+  }
 });
