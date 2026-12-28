@@ -1,0 +1,87 @@
+# Arcady MCP
+
+Build a game you can play on your exercise bike. Your coding assistant can look up the [Arcady SDK](https://www.npmjs.com/package/@arcady/sdk), check the world you built and upload a private version to [My Worlds](https://arcady.app/my-worlds).
+
+Try asking it this in a [Slingshot](https://github.com/lionpal/slingshot) checkout.
+
+> Make the cargo tug easier to follow. Look up how effort bands work in the SDK, then widen the band and update the tests. Run npm run check and check_world. Tell me how big the build is and wait for me to approve an upload as slingshot 1.0.1.
+
+## Connect your editor
+
+Install Node.js 22 or later. Add this entry to your MCP client's local configuration. For VS Code, use `servers` as the top-level key in `.vscode/mcp.json` and add `"type": "stdio"` to the entry.
+
+```json
+{
+  "mcpServers": {
+    "arcady": {
+      "command": "npx",
+      "args": [
+        "--yes",
+        "--ignore-scripts",
+        "https://github.com/lionpal/arcady-mcp/releases/download/v1.0.0/arcady-mcp-1.0.0.tgz"
+      ],
+      "env": {
+        "ARCADY_PROJECT": "/absolute/path/to/slingshot"
+      }
+    }
+  }
+}
+```
+
+Point `ARCADY_PROJECT` at the folder containing `world.zip`. It defaults to the server's working directory. The server reads only that build from your project. Your editor runs your project's own build commands.
+
+**To enable uploads**, turn on Developer Mode in the [dashboard](https://arcady.app/develop/dashboard) and create an upload token. Use your client's secret settings to pass it to the server as `ARCADY_TOKEN`. Restart the server after changing the environment. Keep the token out of chat, source control and shared settings.
+
+For example, [VS Code can prompt for it](https://code.visualstudio.com/docs/agents/reference/mcp-configuration). Add this property alongside `servers` and set `ARCADY_TOKEN` to `"${input:arcadyToken}"` inside the server's `env` object.
+
+```json
+{
+  "inputs": [
+    {
+      "id": "arcadyToken",
+      "type": "promptString",
+      "description": "Arcady upload token",
+      "password": true
+    }
+  ]
+}
+```
+
+The token is the only credential. Uploads require an eligible Arcady Pass and Developer Mode. Anyone with the token can add versions and consume your storage. Revoke it in the dashboard if it leaks.
+
+## Tools
+
+| Tool           | What it does                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sdk_guide`    | Lists headings from the bundled SDK README. Pass an exact heading as `section` to read the examples.                                              |
+| `check_world`  | Checks the ZIP with the same SDK packager used by the CLI. Returns code size, ZIP size, asset count, storage bytes and the SHA-256 of the upload. |
+| `upload_world` | Takes `world`, `version` and the `sha256` returned by the check. Available only when configured with a token.                                     |
+
+The first two tools run offline after installation. The server never runs the game's JavaScript. A successful check tells you the package is readable. Play it to test the game.
+
+Keep tool approval enabled for `upload_world`. Each upload adds an immutable private version. If you rebuild, run the check again. The server verifies the exact bytes before requesting storage. The Arcady token goes only to Arcady. Storage receives a separate signed request.
+
+The upload token can't list, download, delete or replace versions. Check your library in My Worlds after an interrupted upload. Pending reservations expire after two hours.
+
+## Try it with Slingshot
+
+```sh
+git clone https://github.com/lionpal/slingshot.git
+cd slingshot
+npm ci
+npm run check
+```
+
+Ask your assistant to run `check_world`. Choose an unused version, approve the upload, then open **My Worlds → Ride** in your browser. Move the effort slider to fly without a bike. The [developer guide](https://arcady.app/develop) shows the controls, packaging rules and how to build your own world.
+
+## Work on the server
+
+```sh
+npm ci
+npm test
+npm pack
+```
+
+Tests exercise a real stdio client and simulate the upload API and storage. They require no account. To use a local build, set the command to `node` and pass the absolute path to `dist/index.js` as its only argument.
+
+[MIT license](LICENSE).
