@@ -18,6 +18,28 @@ export const uploadInput = z
   })
   .strict();
 
+const library = z.object({
+  builds: z.array(
+    z.tuple([z.string(), z.string(), z.number().int().positive()]),
+  ),
+});
+export async function listBuilds(token: string, request: typeof fetch) {
+  const res = await request("https://arcady.app/api/dev/versions", {
+    method: "GET",
+    redirect: "error",
+    signal: AbortSignal.timeout(30000),
+    headers: { Authorization: "Bearer " + token },
+  });
+  if (!res.ok)
+    throw new UserError(
+      "Could not list builds (HTTP " +
+        res.status +
+        "). Check your token and Developer Mode.",
+    );
+  const { builds } = library.parse(await res.json());
+  return builds.map(([world, version, bytes]) => ({ world, version, bytes }));
+}
+
 export async function upload(
   input: z.infer<typeof uploadInput>,
   body: Blob,

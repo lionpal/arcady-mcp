@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { inspect, UserError } from "./build.js";
-import { upload, uploadInput } from "./upload.js";
+import { listBuilds, upload, uploadInput } from "./upload.js";
 
 type Options = { project: string; token?: string; request?: typeof fetch };
 
@@ -20,7 +20,7 @@ async function respond(action: () => Promise<string>) {
 }
 
 export function createServer({ project, token, request = fetch }: Options) {
-  const server = new McpServer({ name: "arcady", version: "1.0.0" });
+  const server = new McpServer({ name: "arcady", version: "1.1.0" });
   const local = { readOnlyHint: true, openWorldHint: false };
   const guide = new URL("../README.md", import.meta.resolve("@arcady/sdk"));
   server.registerTool(
@@ -55,6 +55,18 @@ export function createServer({ project, token, request = fetch }: Options) {
   );
 
   if (token) {
+    server.registerTool(
+      "list_builds",
+      {
+        description:
+          "List the ready private builds on this account, with world ID, version and size in bytes.",
+        inputSchema: {},
+        annotations: { readOnlyHint: true, openWorldHint: true },
+      },
+      () =>
+        respond(async () => JSON.stringify(await listBuilds(token, request))),
+    );
+
     server.registerTool(
       "upload_world",
       {

@@ -144,3 +144,30 @@ for (const failure of ["host", "duplicate", "token", "storage", "transport"]) {
     },
   );
 }
+
+test("listing returns only the owner's build metadata without needing a ZIP", async (t) => {
+  const { c } = await setup(t, async (url, options) => {
+    assert.equal(url, "https://arcady.app/api/dev/versions");
+    assert.equal(options.method, "GET");
+    assert.equal(options.redirect, "error");
+    assert.equal(options.headers.Authorization, "Bearer " + token);
+    return Response.json({
+      builds: [["star", "1.1", 1024]],
+      prefix: "omit",
+      namespaces: ["omit"],
+    });
+  });
+  assert.deepEqual(JSON.parse(text(await call(c, "list_builds"))), [
+    { world: "star", version: "1.1", bytes: 1024 },
+  ]);
+});
+test("revoked token produces an error, not an empty build list", async (t) => {
+  const { c } = await setup(
+    t,
+    async () => new Response(token, { status: 401 }),
+  );
+  const result = await call(c, "list_builds");
+  assert.equal(result.isError, true);
+  assert.match(text(result), /401/);
+  assert.ok(!text(result).includes(token));
+});
