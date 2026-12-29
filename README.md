@@ -15,11 +15,7 @@ Install Node.js 22 or later. Add this entry to your MCP client's local configura
   "mcpServers": {
     "arcady": {
       "command": "npx",
-      "args": [
-        "--yes",
-        "--ignore-scripts",
-        "https://github.com/lionpal/arcady-mcp/releases/download/v1.2.1/arcady-mcp-1.2.1.tgz"
-      ],
+      "args": ["--yes", "--ignore-scripts", "@arcady/mcp@latest"],
       "env": {
         "ARCADY_TOKEN": "your-upload-token"
       }
@@ -30,7 +26,7 @@ Install Node.js 22 or later. Add this entry to your MCP client's local configura
 
 One setup works for all your worlds. Your assistant can pass a local ZIP path to both tools. The default is `./world.zip`.
 
-**To list and upload builds**, turn on Developer Mode in the [dashboard](https://arcady.app/develop/dashboard) and create an upload token. Use your client's secret settings to pass it to the server as `ARCADY_TOKEN`. Restart the server after changing the environment. Keep the token out of chat, source control and shared settings.
+**To list and upload builds**, turn on Developer Mode in the [dashboard](https://arcady.app/develop/dashboard), accept the private upload rules and create an upload token. Use your client's secret settings to pass it to the server as `ARCADY_TOKEN`. Restart the server after changing the environment. Keep the token out of chat, source control and shared settings.
 
 For example, [VS Code can prompt for it](https://code.visualstudio.com/docs/agents/reference/mcp-configuration). Add this property alongside `servers` and set `ARCADY_TOKEN` to `"${input:arcadyToken}"` inside the server's `env` object.
 

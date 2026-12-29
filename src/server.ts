@@ -1,8 +1,11 @@
+import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { inspect, UserError } from "./build.js";
 import { listBuilds, upload, uploadInput, zipPath } from "./upload.js";
+
+const { version } = createRequire(import.meta.url)("../package.json");
 
 type Options = { cwd?: string; token?: string; request?: typeof fetch };
 
@@ -24,7 +27,7 @@ export function createServer({
   token,
   request = fetch,
 }: Options) {
-  const server = new McpServer({ name: "arcady", version: "1.2.1" });
+  const server = new McpServer({ name: "arcady", version });
   const local = { readOnlyHint: true, openWorldHint: false };
   const guide = new URL("../README.md", import.meta.resolve("@arcady/sdk"));
   server.registerTool(
