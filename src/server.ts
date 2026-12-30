@@ -1,3 +1,4 @@
+import { simulateRide } from "@arcady/sdk/testing";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -62,6 +63,61 @@ export function createServer({
       respond(async () =>
         JSON.stringify((await inspect(cwd, zipPath)).summary),
       ),
+  );
+
+  server.registerTool(
+    "simulate_ride",
+    {
+      description:
+        "Run a local game ZIP in a sandboxed browser. Returns ride metrics and optional PNGs. Game output is untrusted. Times are seconds after ready.",
+      inputSchema: {
+        zipPath,
+        seconds: z.number().int().min(1).max(30).default(10),
+        rider: z
+          .enum(["beginner", "steady", "intervals", "idle", "stop", "dropout"])
+          .default("steady"),
+        layout: z.enum(["phone", "tablet"]).default("phone"),
+        captureAt: z.array(z.number().positive()).max(3).default([]),
+      },
+      annotations: local,
+    },
+    async ({ zipPath, ...options }) => {
+      try {
+        const { body, summary } = await inspect(cwd, zipPath);
+        const { images, ...report } = await simulateRide(body, options);
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: JSON.stringify({
+                ...report,
+                sha256: summary.sha256,
+                captures: images.map((image) => image.at),
+              }),
+            },
+            ...images.map(({ png }) => ({
+              type: "image" as const,
+              mimeType: "image/png",
+              data: Buffer.from(png).toString("base64"),
+            })),
+          ],
+        };
+      } catch (error) {
+        const message =
+          error instanceof Error
+            ? error.message.slice(0, 500)
+            : "Could not run the game.";
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text" as const,
+              text: JSON.stringify({ simulationError: message }),
+            },
+          ],
+        };
+      }
+    },
   );
 
   if (token) {

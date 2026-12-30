@@ -48,6 +48,7 @@ test("stdio without a token provides the SDK guide and checks ZIPs offline", asy
   assert.deepEqual((await c.listTools()).tools.map((x) => x.name).sort(), [
     "check_world",
     "sdk_guide",
+    "simulate_ride",
   ]);
   const section = "Run Slingshot in the web simulator";
   assert.ok(text(await call(c, "sdk_guide")).includes(section));
@@ -219,4 +220,28 @@ test("non-ZIP paths and remote shares are refused", async (t) => {
   for (const zipPath of ["example.txt", "//host/share/file.zip"]) {
     assert.match(text(await call(c, "check_world", { zipPath })), /local ZIP/);
   }
+});
+
+test("simulate_ride executes only when requested and returns a phone PNG", async (t) => {
+  const { c, project } = await setup(t);
+  await build(project);
+  assert.match(text(await call(c, "simulate_ride")), /must never execute/);
+  await build(
+    project,
+    `
+    const send = (type, extra = {}) => parent.postMessage({ type, v:1, from:'world', ...extra }, '*');
+    addEventListener('message', ({data}) => {
+      if (data.type === 'init') send('ready');
+      if (data.type === 'ping') send('pong', {seq:data.seq});
+    });
+    send('hello', {manifest:{apiVersion:1, id:'sample', title:'Sample', machines:['bike']}});
+  `,
+  );
+  const result = await call(c, "simulate_ride", { seconds: 2, captureAt: [1] });
+  assert.deepEqual(JSON.parse(text(result)).captures, [1]);
+  assert.equal(result.content[1].mimeType, "image/png");
+  assert.equal(
+    Buffer.from(result.content[1].data, "base64").readUInt32BE(16),
+    390,
+  );
 });
