@@ -245,3 +245,36 @@ test("simulate_ride executes only when requested and returns a phone PNG", async
     390,
   );
 });
+
+test("simulate_ride reopens the checkpoint and reports incomplete runs", async (t) => {
+  const { c, project } = await setup(t);
+  await build(
+    project,
+    `
+    const send = (type, extra = {}) => parent.postMessage({ type, v:1, from:'world', ...extra }, '*');
+    addEventListener('message', ({data}) => {
+      if (data.type === 'init') {
+        send('ready');
+        if (data.session.resume?.saved === '42') send('finish', {result:{score:42}});
+        else send('save', {saved:'42'});
+      }
+      if (data.type === 'ping') send('pong', {seq:data.seq});
+    });
+    send('hello', {manifest:{apiVersion:1, id:'sample', title:'Sample', machines:['bike']}});
+  `,
+  );
+  const options = {
+    seconds: 1,
+    fps: 10,
+    requireFinish: true,
+    trace: [{ at: 0, effort: 0.45 }],
+  };
+  const result = await call(c, "simulate_ride", { ...options, revisit: true });
+  const { visits } = JSON.parse(text(result));
+  assert.equal(visits[0].checkpoints, 1);
+  assert.equal(visits[1].resumed, true);
+  assert.equal(visits[1].score, 42);
+  const unfinished = await call(c, "simulate_ride", options);
+  assert.equal(unfinished.isError, true);
+  assert.match(text(unfinished), /did not finish/);
+});

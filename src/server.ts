@@ -1,4 +1,4 @@
-import { simulateRide } from "@arcady/sdk/testing";
+import { simulateRide, simulateRevisit } from "@arcady/sdk/testing";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -73,6 +73,38 @@ export function createServer({
       inputSchema: {
         zipPath,
         seconds: z.number().int().min(1).max(30).default(10),
+        revisit: z
+          .boolean()
+          .default(false)
+          .describe(
+            "Open a second browser with the first ride's save and checkpoint.",
+          ),
+        previousZipPath: zipPath
+          .optional()
+          .describe(
+            "Start with this older build. Only durable progress crosses builds.",
+          ),
+        requireFinish: z
+          .boolean()
+          .default(false)
+          .describe("Require the last visit to finish."),
+        failAsset: z.string().min(1).max(240).optional(),
+        fps: z.number().int().min(1).max(120).optional(),
+        trace: z
+          .array(
+            z.object({
+              at: z.number().min(0).max(30),
+              effort: z.number().min(0).max(3),
+              paused: z.boolean().optional(),
+              disconnected: z.boolean().optional(),
+            }),
+          )
+          .min(1)
+          .max(601)
+          .optional()
+          .describe(
+            "Effort changes in seconds, starting at zero. Overrides rider.",
+          ),
         rider: z
           .enum(["beginner", "steady", "intervals", "idle", "stop", "dropout"])
           .default("steady"),
@@ -81,18 +113,42 @@ export function createServer({
       },
       annotations: local,
     },
-    async ({ zipPath, ...options }) => {
+    async ({
+      zipPath,
+      previousZipPath,
+      revisit,
+      requireFinish,
+      ...options
+    }) => {
       try {
         const { body, summary } = await inspect(cwd, zipPath);
-        const { images, ...report } = await simulateRide(body, options);
+        const previous = previousZipPath
+          ? await inspect(cwd, previousZipPath)
+          : undefined;
+        const repeated = revisit || !!previous;
+        if (repeated && options.captureAt.length > 1)
+          throw Error("Choose one capture time for two visits.");
+        const visits = repeated
+          ? await simulateRevisit(body, options, previous?.body)
+          : [await simulateRide(body, options)];
+        const reports = visits.map(({ images, ...report }) => ({
+          ...report,
+          captures: images.map((image) => image.at),
+        }));
+        const images = visits.flatMap((visit) => visit.images);
+        const failed = requireFinish && !visits.at(-1)?.finished;
         return {
+          ...(failed ? { isError: true } : {}),
           content: [
             {
               type: "text" as const,
               text: JSON.stringify({
-                ...report,
+                ...(repeated ? { visits: reports } : reports[0]),
                 sha256: summary.sha256,
-                captures: images.map((image) => image.at),
+                previousSha256: previous?.summary.sha256,
+                error: failed
+                  ? "The last visit did not finish before timeout."
+                  : undefined,
               }),
             },
             ...images.map(({ png }) => ({

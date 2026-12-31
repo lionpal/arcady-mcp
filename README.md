@@ -57,6 +57,10 @@ This token lets you list your builds and upload new ones. Revoke it in the dashb
 | `list_builds`  | Lists your ready builds by world ID, version and size. Requires a token.                                                                            |
 | `upload_world` | Takes the same optional `zipPath`, `world`, `version` and the `sha256` returned by the check. Available only when configured with a token.          |
 
+Set `revisit: true` to open a second browser with the first ride's checkpoint. To test an upgrade, give `previousZipPath` instead. Only durable progress crosses builds. Choose one screenshot time for paired rides. Use `requireFinish` to fail if the last ride never ends, or `failAsset` to simulate a missing model.
+
+> Run simulate_ride twice with the same trace, once at 10 fps and once at 60. Compare scores and checkpoints. Use 12 seconds and this trace: [{"at":0,"effort":0.6},{"at":4,"effort":1.1},{"at":7,"effort":0.5}].
+
 For local work you can omit the entire `env` block. Only `simulate_ride` runs game code. It needs Chrome, Edge or Playwright Chromium. Use `check_world` to inspect an unfamiliar ZIP first.
 
 > Run simulate_ride on world.zip with rider "stop", layout "tablet", seconds 8 and captureAt [1, 4, 7]. Compare the three frames. Does the ship slow down and then recover?
